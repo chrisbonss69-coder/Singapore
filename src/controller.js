@@ -384,8 +384,8 @@
     const view = cues[index].view;
     if (!paused && lastFrame !== null) {
       const seconds = (now - lastFrame) / 1000;
-      // Preserve the short visual stages if a slow frame stalls WebGL.
-      elapsed += view === 'transformer' ? Math.min(.14, seconds) : seconds;
+      // Allow for shader compilation at entry without consuming the opening beat.
+      elapsed += view === 'transformer' && elapsed < .65 ? Math.min(.14, seconds) : seconds;
     }
     lastFrame = now;
     if (!paused) {

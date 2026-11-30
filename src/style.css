@@ -80,7 +80,7 @@ body.is-paused #heart, body.is-paused #book, body.is-paused #environment { anima
 .research-layer::before {
   background: linear-gradient(180deg, #090b2294 0%, #080f203a 36%, #080d2680 100%);
 }
-#transformer-model { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; }
+#transformer-model { position: absolute; left: 6%; top: 18%; z-index: 2; width: 74%; height: 62%; }
 .research-title {
   position: absolute; z-index: 3; top: 9%; left: 5%; right: 5%; margin: 0;
   color: #f2f4fb; text-align: center; font-size: clamp(23px, 4.1vw, 78px);

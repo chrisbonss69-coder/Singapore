@@ -1,8 +1,13 @@
 /* An illustrative transformer pipeline. Connections represent causal context mixing. */
 function createTransformerScene(canvas) {
   const T = THREE;
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, powerPreference: 'high-performance' });
+  const gl = renderer.getContext();
+  const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+  const gpuName = debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : '';
+  // Keep the text and layout native while limiting rasterization on software WebGL.
+  const software = /swiftshader|llvmpipe|softpipe|software renderer/i.test(gpuName);
+  renderer.setPixelRatio(software ? .65 : Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = T.SRGBColorSpace;
 
@@ -336,7 +341,10 @@ function createTransformerScene(canvas) {
   let renderedTime = -1;
   let width = 0;
   let height = 0;
-  let lastOffset = 0;
+  let stageWidth = 0;
+  let stageHeight = 0;
+  let viewLeft = 0;
+  let viewTop = 0;
 
   function placePulse(particle, curve, time, intensity = 1) {
     curve.getPoint(T.MathUtils.clamp(time, 0, 1), at);
@@ -424,11 +432,14 @@ function createTransformerScene(canvas) {
   }
 
   function fit() {
-    if (canvas.clientWidth === width && canvas.clientHeight === height) return width > 0 && height > 0;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     if (!width || !height) return false;
-    camera.aspect = width / height;
+    stageWidth = canvas.parentElement.clientWidth;
+    stageHeight = canvas.parentElement.clientHeight;
+    viewLeft = canvas.offsetLeft;
+    viewTop = canvas.offsetTop;
+    camera.aspect = stageWidth / stageHeight;
     const viewHeight = Math.max(8.9, 20.4 / camera.aspect);
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(viewHeight / (2 * cameraDistance)));
     camera.updateProjectionMatrix();
@@ -439,14 +450,13 @@ function createTransformerScene(canvas) {
   function render(time) {
     const seconds = Math.min(stableTime, time);
     const resized = width !== canvas.clientWidth || height !== canvas.clientHeight;
-    if ((!resized && renderedTime === seconds) || !fit()) return;
+    if (resized && !fit()) return;
+    if (!width || !height || (!resized && renderedTime === seconds)) return;
     renderedTime = seconds;
     const closeUp = ease(seconds, 2.4, 3.25) * (1 - ease(seconds, 7.68, 8.20));
     const angle = .405 + Math.sin(seconds * .31) * .021 * (1 - closeUp);
     const distance = cameraDistance * (1 - .48 * closeUp);
-    const offset = width * .205 * closeUp;
-    if (offset || lastOffset) camera.setViewOffset(width, height, offset, 0, width, height);
-    lastOffset = offset;
+    camera.setViewOffset(stageWidth, stageHeight, viewLeft + stageWidth * .205 * closeUp, viewTop, width, height);
     target.copy(aim).lerp(focus, closeUp);
     camera.position.set(
       target.x + Math.sin(angle) * distance,

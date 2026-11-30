@@ -2,7 +2,6 @@
 function createDigitalScene(canvas) {
   const context = canvas.getContext('2d', { alpha: false });
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const frameInterval = 1000 / 30;
   const tau = 2 * Math.PI;
 
   let seed = 19343;
@@ -318,6 +317,7 @@ function createDigitalScene(canvas) {
     request = 0;
     if (!playing) return;
     const animate = !paused && !motionPreference.matches;
+    const frameInterval = 1000 / (theme === 'bridge' ? 15 : 30);
     const delta = lastFrame ? now - lastFrame : frameInterval;
     if (!animate || !lastFrame || delta >= frameInterval - 2) {
       if (animate && lastFrame) elapsed += Math.min(.075, delta / 1000);
