@@ -4,13 +4,16 @@
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width, initial-scale=1">
  <title>Singapore · A research internship</title>
- <link rel="stylesheet" href="src/style.css?v=c0854b495218">
-<link rel="stylesheet" href="src/attention.css?v=6551add08ebe">
+ <link rel="stylesheet" href="src/style.css?v=e8682881fd4e">
 </head>
 <body>
  <main id="film" aria-label="A personal AI research journey to Singapore">
   <div id="visual">
-   <iframe id="earth" class="layer" title="3D Earth and satellite" tabindex="-1" aria-hidden="true"></iframe>
+   <section id="cover" class="layer" aria-labelledby="cover-title" hidden>
+    <canvas id="cover-model" aria-label="Animated neural network and virtual Earth"></canvas>
+    <h2 id="cover-title">AI and our future</h2>
+   </section>
+   <iframe id="earth" class="layer" title="3D journey from Toulouse to Singapore" tabindex="-1" aria-hidden="true" hidden></iframe>
    <canvas id="digital" aria-hidden="true" hidden></canvas>
    <div id="exhibit" class="layer illustration" hidden>
     <div id="health-exhibit" hidden>
@@ -36,30 +39,10 @@
     <h2 class="research-title" id="transformer-title">Can I trust the explanation?</h2>
     <div class="transformer-input">
      <p class="prompt-question">Why do leaves change colour?</p>
-     <div class="token-group" aria-label="Why do leaves change colour?">
-      <span>Why</span><span>do</span><span>leaves</span><span>change</span><span>colour?</span>
-     </div>
-     <span class="embedding-label">Embeddings + position</span>
-    </div>
-    <div class="transformer-block-caption">
-     <span data-block-label="heads">Multi-head attention</span>
-     <span data-block-label="residual">Residual connection + LayerNorm</span>
-     <span data-block-label="feed-forward">Feed-forward layer</span>
-    </div>
-    <div class="attention-demo-wrap" id="attention-demo" hidden></div>
-    <div class="transformer-generating">
-     <span class="transformer-label">Logits → next-token probabilities</span>
-     <div class="probability-bars" id="probability-bars" aria-label="Illustrative next-token probability distribution"></div>
-     <span class="transformer-small">Illustrative values</span>
     </div>
     <div class="transformer-answer">
-     <span class="transformer-label">Generated answer</span>
-     <p id="generated-answer"></p>
+     <p id="generated-answer">As chlorophyll breaks down, yellow pigments become visible.</p>
     </div>
-    <div class="research-directions" aria-label="Complementary research directions">
-     <span>Mechanistic Interpretability</span><span>Evidence-based Verification</span><span>Uncertainty Estimation</span>
-    </div>
-    <span class="transformer-disclosure">Simplified Transformer visualization</span>
    </section>
    <div id="wing" class="layer illustration" hidden>
     <div class="wing-research">
@@ -76,6 +59,7 @@
    </div>
    <img id="video-poster" alt="" aria-hidden="true" hidden>
    <video id="video" class="layer" muted playsinline preload="auto" aria-label="Presentation footage"></video>
+   <div id="arrival-wash" aria-hidden="true"></div>
   </div>
 
   <footer id="footer">
@@ -107,7 +91,7 @@
      <li>Singapour_CC3_HD_Ville.zip</li>
      <li>Singapour_CC3_HD_Campus_Arrivee_Final.zip</li>
     </ul>
-    <label for="hd-files">Choisir les deux ZIP HD ou les trois vidéos WebM</label>
+    <label for="hd-files">Choisir les deux ZIP HD ou les quatre vidéos WebM</label>
     <input id="hd-files" type="file" accept=".zip,.webm" multiple>
     <noscript><p>Ouvre ce fichier HTML dans Firefox ou Chrome avec JavaScript activé pour importer les vidéos.</p></noscript>
     <p id="hd-status" role="status" aria-live="polite"></p>
@@ -127,17 +111,19 @@
   <dialog id="guide">
    <h2>Controls and sources</h2>
    <p>Click the scene or use <kbd>→</kbd> or <kbd>Page Down</kbd> to advance. Use <kbd>←</kbd> or <kbd>Page Up</kbd> to return. <kbd>Space</kbd> pauses. <kbd>F</kbd> opens fullscreen. <kbd>R</kbd> restarts. <kbd>H</kbd> opens or closes this panel.</p>
-   <p>On scene 2, the heart, book and renewable-energy model appear in sequence. The Transformer sequence runs once and holds. Advance to the NUS campus, then to WING. The silent videos loop until you advance.</p>
+   <p>On scene 2, the heart, book and renewable-energy model appear in sequence. The Transformer scene runs once and holds. Scene 4 travels from Toulouse to Singapore and stays on the city until you advance to the NUS campus. The silent videos loop until you advance.</p>
    <h3>Research</h3>
-   <p>The Transformer scene illustrates a decoder-only architecture. Its example matrices and token probabilities are pedagogical values. A token probability indicates how likely a continuation is under the model. Factual verification requires checking the generated claims against independent evidence.</p>
+   <p>The Transformer scene illustrates how a question becomes an AI answer. Checking the explanation requires independent evidence.</p>
    <p><a href="https://bbycroft.net/llm" target="_blank" rel="noopener noreferrer">Brendan Bycroft’s LLM visualization</a> · <a href="https://www.3blue1brown.com/lessons/attention" target="_blank" rel="noopener noreferrer">3Blue1Brown’s attention lesson</a> · <a href="https://www.forestryengland.uk/blog/why-do-leaves-change-colour-autumn" target="_blank" rel="noopener noreferrer">Forestry England on autumn colours</a></p>
    <p>SciWING is a toolkit for scientific document processing from the WING group at NUS. <a href="https://github.com/abhinavkashyap/sciwing" target="_blank" rel="noopener noreferrer">SciWING project</a> · <a href="https://wing.comp.nus.edu.sg/" target="_blank" rel="noopener noreferrer">WING</a></p>
    <ul id="wing-photo-credits" hidden></ul>
    <h3>Footage and illustrations</h3>
+   <p>The online clips are extended 3840 × 2160 exports of the supplied 1920 × 1080 footage.</p>
    <table>
     <thead><tr><th scope="col">Scene</th><th scope="col">Source</th></tr></thead>
     <tbody>
-     <tr><td>Globe</td><td>Original presentation animation. <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/">NASA Blue Marble Next Generation</a>, July 2004.</td></tr>
+     <tr><td>Virtual Earth and journey</td><td>Original presentation animations. <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/">NASA Blue Marble Next Generation</a>, July 2004.</td></tr>
+     <tr><td>Singapore arrival</td><td>Timberland Pham, 2017. <a href="https://commons.wikimedia.org/wiki/File:DJI_Mavic_Pro_in_Marina_Bay_Singapore_2017_Awesome_4k_view.webm">Clip</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></td></tr>
      <tr><td>NUS campus</td><td>Bensen Hsu, “NUS campus tour with a drone”, 01:39–01:51. <a href="https://youtu.be/m4QXch3Ze2U?si=DankKnxftECEBS_q">Video</a></td></tr>
      <tr><td>Chinatown</td><td>POPtravel, 2023, 00:20–00:25.2. <a href="https://commons.wikimedia.org/wiki/File:SINGAPORE_-_Chinatown_at_Night_-_4K_60fps_(UHD).webm">Clip</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></td></tr>
      <tr><td>Marina Bay</td><td>Shlok Rana, 2025. <a href="https://www.pexels.com/video/marina-bay-sands-at-night-in-singapore-34339350/">Clip</a> · <a href="https://www.pexels.com/license/">Pexels licence</a></td></tr>
@@ -151,14 +137,14 @@
   </dialog>
  </main>
  <script src="src/three.min.js?v=170c6789f432"></script>
-<script src="src/assets.js?v=4adfa490fefd"></script>
+<script src="src/assets.js?v=18d80990e492"></script>
+<script src="src/neural_cover.js?v=b79143a20f46"></script>
 <script src="src/digital_scene.js?v=e7ece753819a"></script>
 <script src="src/science_scene.js?v=2638339119bc"></script>
 <script src="src/environment_scene.js?v=74c9b7312c8e"></script>
 <script src="src/wing_robot.js?v=edeee161a12a"></script>
-<script src="src/transformer_scene.js?v=0d2365e7ffb4"></script>
-<script src="src/attention_demo.js?v=2880ed2d9685"></script>
+<script src="src/transformer_scene.js?v=ef93e08dd392"></script>
 <script src="src/video_playback.js?v=3ab0b5a6033a"></script>
-<script src="src/controller.js?v=65aa146eecb2"></script>
+<script src="src/controller.js?v=3fac87011cf1"></script>
 </body>
 </html>

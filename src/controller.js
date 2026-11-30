@@ -4,13 +4,14 @@
   if (typeof connectOriginalVideos === 'function') await connectOriginalVideos();
 
   const cues = [
-    { scene: 1, view: 'earth', title: 'AI and our future' },
+    { scene: 1, view: 'cover', title: 'AI and our future' },
     { scene: 2, view: 'exhibit' },
     { scene: 3, view: 'transformer', title: 'Can I trust the explanation?' },
-    { scene: 4, view: 'video', media: 'nus', title: 'National University of Singapore', detail: 'Kent Ridge campus' },
-    { scene: 5, view: 'wing', title: 'My research destination', detail: 'Scientific document processing' },
-    { scene: 6, view: 'video', media: 'city', title: 'Chinatown', detail: 'Temples beside modern towers' },
-    { scene: 7, view: 'video', media: 'garden', title: 'Garden Rhapsody', detail: 'Gardens by the Bay' },
+    { scene: 4, view: 'flight', media: 'aerial', title: 'Toulouse → Singapore' },
+    { scene: 5, view: 'video', media: 'nus', title: 'National University of Singapore', detail: 'Kent Ridge campus' },
+    { scene: 6, view: 'wing', title: 'My research destination', detail: 'Scientific document processing' },
+    { scene: 7, view: 'video', media: 'city', title: 'Chinatown', detail: 'Temples beside modern towers' },
+    { scene: 8, view: 'video', media: 'garden', title: 'Garden Rhapsody', detail: 'Gardens by the Bay' },
   ];
 
   const exhibits = [
@@ -20,23 +21,19 @@
   ];
 
   const cityPlaces = [
-    { until: 4.875, title: 'Chinatown', detail: 'Temples beside modern towers' },
-    { until: 8.925, title: 'Marina Bay', detail: 'The waterfront at night' },
-    { until: 15.075, title: 'Spectra', detail: 'Light and water show' },
+    { until: CITY_TIMING.cuts[0], title: 'Chinatown', detail: 'Temples beside modern towers' },
+    { until: CITY_TIMING.cuts[1], title: 'Marina Bay', detail: 'The waterfront at night' },
+    { until: CITY_TIMING.cuts[2], title: 'Spectra', detail: 'Light and water show' },
     { until: Infinity, title: 'Gardens by the Bay', detail: 'The illuminated Supertrees' },
   ];
 
   const byId = id => document.getElementById(id);
   const visual = byId('visual');
   const earth = byId('earth');
+  const arrivalWash = byId('arrival-wash');
   let video = byId('video');
   const videoPoster = byId('video-poster');
   const transformerLayer = byId('transformer');
-  const attentionLayer = byId('attention-demo');
-  const attentionDemo = createAttentionDemo(attentionLayer);
-  const generatedAnswer = byId('generated-answer');
-  const answerTokens = 'As chlorophyll breaks down, yellow pigments become visible.'.split(' ');
-  const nextTokenChoices = ['As', 'When', 'Autumn', 'The'];
   const exhibit = byId('exhibit');
   const digitalCanvas = byId('digital');
   const bookCanvas = byId('book');
@@ -50,6 +47,7 @@
   const errors = [];
   const videoPreloader = createVideoPreloader(localURL);
   const digital = createDigitalScene(digitalCanvas);
+  let cover;
   let book;
   let environment;
   let wingRobot;
@@ -58,44 +56,26 @@
   let index = 0;
   let paused = false;
   let ready = false;
+  let earthReady = false;
+  let flightStart = null;
+  let flightDuration = 0;
+  let flightTransition = null;
+  let flightLanded = false;
   let elapsed = 0;
   let lastFrame = null;
   let currentMedia = '';
   let loadGeneration = 0;
   let displayedTime = 0;
   let cityLabel = '';
-  let generatedWords = -1;
   let transformerTime = -1;
 
   const posters = new Map();
-  for (const key of ['nus', 'city', 'garden']) {
+  for (const key of ['aerial', 'nus', 'city', 'garden']) {
     if (ASSETS['poster-' + key]) {
       const image = new Image();
       image.src = ASSETS['poster-' + key];
       posters.set(key, image);
     }
-  }
-
-  // A small illustrative projection and softmax, with no model measurements.
-  const hiddenVector = [.8, .2, .6];
-  const outputWeights = [[1.4,.5,1], [.9,-.1,.85], [.6,.2,.45], [.3,-.3,.22]];
-  const logits = outputWeights.map(weights => weights.reduce((sum, weight, i) => sum + hiddenVector[i] * weight, 0));
-  const maxLogit = Math.max(...logits);
-  const exponentials = logits.map(logit => Math.exp(logit - maxLogit));
-  const exponentialSum = exponentials.reduce((sum, value) => sum + value, 0);
-  for (const [i, word] of nextTokenChoices.entries()) {
-    const probability = exponentials[i] / exponentialSum;
-    const bar = document.createElement('div');
-    bar.className = 'probability';
-    if (logits[i] === maxLogit) bar.classList.add('selected');
-    bar.style.setProperty('--chance', String(probability));
-    const column = document.createElement('span');
-    column.className = 'probability-column';
-    column.textContent = Math.round(100 * probability) + '%';
-    const label = document.createElement('span');
-    label.textContent = word;
-    bar.append(column, label);
-    byId('probability-bars').append(bar);
   }
 
   for (const img of visual.querySelectorAll('[data-art]')) img.src = ASSETS[img.dataset.art];
@@ -239,7 +219,7 @@
     });
   }
 
-  function loadVideo(key) {
+  function loadVideo(key, deferReveal = false) {
     const generation = ++loadGeneration;
     currentMedia = key;
     displayedTime = 0;
@@ -258,11 +238,11 @@
     const poster = posters.get(key);
     if (poster) {
       videoPoster.src = poster.src;
-      videoPoster.hidden = false;
+      videoPoster.hidden = deferReveal;
       videoPoster.classList.toggle('garden', key === 'garden');
     }
     const target = video;
-    target.hidden = false;
+    target.hidden = deferReveal;
     target.loop = true;
     target.className = 'layer';
     target.classList.toggle('garden', key === 'garden');
@@ -285,24 +265,42 @@
   }
 
   function updateTransformer() {
-    const time = reducedMotion ? 15 : Math.min(15, elapsed);
+    const time = reducedMotion ? 5 : Math.min(5, elapsed);
     if (time === transformerTime) return;
     transformerTime = time;
-    const phase = time >= 12.1 ? 'research' : time >= 8.2 ? 'generation' : time >= 2.4 ? 'attention' : 'input';
-    transformerLayer.dataset.phase = phase;
-    transformerLayer.dataset.input = time >= 1.45 ? 'vectors' : time >= .65 ? 'tokens' : 'question';
-    transformerLayer.dataset.block = time >= 7.98 ? '' : time >= 7.24 ? 'feed-forward' : time >= 6.70 ? 'residual' : time >= 3.25 ? 'heads' : '';
-    transformerLayer.dataset.directions = time >= 14.25 ? '3' : time >= 13.65 ? '2' : time >= 13.05 ? '1' : '0';
-    attentionLayer.hidden = phase !== 'attention' || time >= 7.24;
-    if (!attentionLayer.hidden) attentionDemo.update(time);
-
-    const words = Math.max(0, Math.min(answerTokens.length, Math.floor((time - 9.45) / .25)));
-    if (words !== generatedWords) {
-      generatedWords = words;
-      generatedAnswer.textContent = answerTokens.slice(0, words).join(' ');
-    }
-    transformerLayer.classList.toggle('has-answer', words > 0);
+    transformerLayer.dataset.phase = time >= 4.55 ? 'research' : time >= 3 ? 'answer' : time >= .85 ? 'model' : 'input';
     transformer?.render(time);
+  }
+
+  function updateFlight() {
+    if (flightTransition === Infinity) return;
+    if (flightStart === null) {
+      if (!earthReady && elapsed < 2 && !reducedMotion) return;
+      flightStart = elapsed;
+      flightDuration = reducedMotion || !earthReady ? .15 : 5.65;
+    }
+    if (flightTransition === null) {
+      const progress = Math.min(1, (elapsed - flightStart) / flightDuration);
+      sendGlobe('journey', { progress: progress * progress * (3 - 2 * progress) });
+      if (progress < 1) return;
+      flightTransition = elapsed;
+    }
+    const fade = elapsed - flightTransition;
+    if (fade < .23 && !reducedMotion) {
+      arrivalWash.style.opacity = String(fade / .23);
+      return;
+    }
+    if (!flightLanded) {
+      flightLanded = true;
+      earth.hidden = true;
+      sendGlobe('globe-active', { active: false });
+      videoPoster.hidden = !posters.has('aerial');
+      video.hidden = false;
+      caption('Singapore', 'Marina Bay and Gardens by the Bay');
+      if (video.classList.contains('ready')) playVideo();
+    }
+    arrivalWash.style.opacity = String(reducedMotion ? 0 : 1 - Math.max(0, Math.min(1, (fade - .30) / .55)));
+    if (reducedMotion || fade >= .85) flightTransition = Infinity;
   }
 
   function go(position) {
@@ -311,6 +309,9 @@
     index = position;
     elapsed = 0;
     lastFrame = null;
+    flightStart = flightTransition = null;
+    flightLanded = false;
+    arrivalWash.style.opacity = '0';
     cityLabel = '';
     currentMedia = '';
     video.pause();
@@ -320,8 +321,15 @@
 
     const cue = cues[index];
     const view = cue.view;
-    const globe = view === 'earth';
-    for (const layer of views) layer.hidden = layer.id !== view;
+    const flight = view === 'flight';
+    byId('film').classList.toggle('cover-cue', view === 'cover');
+    for (const layer of views) layer.hidden = layer.id !== (flight ? 'earth' : view);
+    if (view === 'cover' && cover === undefined) {
+      cover = createExhibitModel(createNeuralCover, byId('cover-model'));
+      visual.classList.toggle('cover-fallback', !cover);
+    }
+    cover?.setActive(view === 'cover');
+    cover?.setPaused(paused);
     const theme = { transformer: 'bridge', exhibit: 'exhibit', wing: 'wing' }[view];
     digitalCanvas.hidden = !theme;
     if (theme) digital.setTheme(theme);
@@ -351,16 +359,14 @@
     document.title = 'Singapore · ' + cue.scene + ' / ' + total;
 
     sendGlobe('journey', { progress: 0 });
-    sendGlobe('satellite', { visible: cue.view === 'earth' });
     sendGlobe('pause', { paused: paused || reducedMotion });
-    sendGlobe('globe-active', { active: globe });
+    sendGlobe('globe-active', { active: flight });
 
-    if (cue.media) loadVideo(cue.media);
-    if (position === 1) videoPreloader.prepare('city');
-    if (position === 2) {
-      videoPreloader.prepare('nus');
-      videoPreloader.prepare('garden');
-    }
+    if (cue.media) loadVideo(cue.media, flight);
+    if (view === 'exhibit' || view === 'transformer') videoPreloader.prepare('aerial');
+    if (flight) videoPreloader.prepare('nus');
+    if (view === 'wing') videoPreloader.prepare('city');
+    if (cue.media === 'city') videoPreloader.prepare('garden');
   }
 
   function pause(value = !paused) {
@@ -374,6 +380,7 @@
     book?.setPaused(paused);
     environment?.setPaused(paused);
     wingRobot?.setPaused(paused);
+    cover?.setPaused(paused);
     digital.setPaused(paused);
     sendGlobe('pause', { paused: paused || reducedMotion });
     if (paused) video.pause();
@@ -391,15 +398,15 @@
     if (!paused) {
       if (view === 'transformer') updateTransformer();
       if (view === 'exhibit') updateExhibit();
+      if (view === 'flight') updateFlight();
     }
     requestAnimationFrame(frame);
   }
 
   function updateCity(time) {
     if (currentMedia !== 'city') return;
-    const overlap = CITY_LOOP_OVERLAP;
-    const returning = overlap && time >= video.duration - overlap / 2;
-    const place = returning ? cityPlaces[0] : cityPlaces.find(entry => time + overlap < entry.until);
+    const returning = CITY_TIMING.returnFade && time >= video.duration - CITY_TIMING.returnFade / 2;
+    const place = returning ? cityPlaces[0] : cityPlaces.find(entry => time < entry.until);
     if (place && place.title !== cityLabel) {
       cityLabel = place.title;
       caption(place.title, place.detail);
@@ -441,13 +448,12 @@
     event.preventDefault();
   });
 
+  window.addEventListener('message', event => {
+    if (event.source === earth.contentWindow && event.data?.type === 'earth-ready') earthReady = true;
+  });
   earth.addEventListener('load', () => {
-    ready = true;
-    byId('boot').hidden = true;
-    const current = cues[index];
-    sendGlobe('satellite', { visible: current.view === 'earth' });
     sendGlobe('pause', { paused: paused || reducedMotion });
-    sendGlobe('globe-active', { active: current.view === 'earth' });
+    sendGlobe('globe-active', { active: cues[index].view === 'flight' && !flightLanded });
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause(true);
@@ -467,9 +473,9 @@
       return {
         index, scene: cue.scene, paused, elapsed, ready, kind: cue.view, mode: exhibitMode,
         title: byId('title').textContent, video: currentMedia, time: video.currentTime, displayedTime,
-        duration: video.duration, videoReady: video.readyState, loop: video.loop,
+        duration: video.duration, videoReady: video.readyState, loop: video.loop, flightLanded,
         matrixBook3D: !!book, environment3D: !!environment, wingRobot3D: !!wingRobot,
-        transformer3D: !!transformer, errors: [...errors],
+        cover3D: !!cover, transformer3D: !!transformer, earthReady, errors: [...errors],
       };
     },
   };
@@ -477,6 +483,8 @@
   if (EARTH_DOCUMENT) earth.srcdoc = EARTH_DOCUMENT;
   else earth.src = 'src/earth.html';
   go(0);
+  ready = true;
+  byId('boot').hidden = true;
   requestAnimationFrame(frame);
 })().catch(error => {
   console.error(error);
