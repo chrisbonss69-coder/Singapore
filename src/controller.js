@@ -23,8 +23,7 @@
   const cityPlaces = [
     { until: CITY_TIMING.cuts[0], title: 'Chinatown', detail: 'Temples beside modern towers' },
     { until: CITY_TIMING.cuts[1], title: 'Marina Bay', detail: 'The waterfront at night' },
-    { until: CITY_TIMING.cuts[2], title: 'Spectra', detail: 'Light and water show' },
-    { until: Infinity, title: 'Gardens by the Bay', detail: 'The illuminated Supertrees' },
+    { until: Infinity, title: 'Spectra', detail: 'Light and water show' },
   ];
 
   const byId = id => document.getElementById(id);
@@ -405,12 +404,15 @@
 
   function updateCity(time) {
     if (currentMedia !== 'city') return;
+    if (CITY_TIMING.playUntil && time >= CITY_TIMING.playUntil) {
+      if (!video.seeking) video.currentTime = 0;
+      return;
+    }
     const returning = CITY_TIMING.returnFade && time >= video.duration - CITY_TIMING.returnFade / 2;
     const place = returning ? cityPlaces[0] : cityPlaces.find(entry => time < entry.until);
     if (place && place.title !== cityLabel) {
       cityLabel = place.title;
       caption(place.title, place.detail);
-      video.classList.toggle('garden', place.title === 'Gardens by the Bay');
     }
   }
 

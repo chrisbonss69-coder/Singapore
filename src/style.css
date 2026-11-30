@@ -3,7 +3,7 @@
   --paper: #f3f2e8;
   --muted: #afc4c0;
   --gold: #e3bf83;
-  --footer-height: clamp(64px, 12vh, 102px);
+  --footer-height: clamp(46px, 6.4vh, 60px);
   font-family: "Aptos", "Segoe UI", Helvetica, Arial, sans-serif;
 }
 
@@ -152,20 +152,20 @@ body.is-paused #heart, body.is-paused #book, body.is-paused #environment { anima
 
 #footer {
   position: absolute; inset: auto 0 0; height: var(--footer-height);
-  display: flex; align-items: center; gap: clamp(10px, 2vw, 28px); padding: 11px 3.4vw;
+  display: flex; align-items: center; gap: clamp(10px, 2vw, 28px); padding: 3px 3.4vw;
   border-top: 1px solid #b3e7d31f;
   background: #0d1923;
 }
 .caption { flex: 1; min-width: 0; }
 #title {
   margin: 0; color: var(--paper); font-weight: 530; line-height: 1.1;
-  letter-spacing: -.027em; font-size: clamp(17px, 2.16vw, 36px); overflow-wrap: anywhere;
+  letter-spacing: -.027em; font-size: clamp(16px, min(1.5vw, 2.67vh), 28px); overflow-wrap: anywhere;
 }
-#detail { margin: 5px 0 0; color: var(--muted); font-size: clamp(11px, 1.12vw, 19px); line-height: 1.25; }
+#detail { margin: 2px 0 0; color: var(--muted); font-size: clamp(10px, min(1vw, 1.78vh), 14px); line-height: 1.18; }
 #detail:empty { display: none; }
 .controls { flex: none; display: flex; gap: clamp(2px, .55vw, 10px); align-items: center; }
 .controls button {
-  width: clamp(25px, 2.8vw, 46px); height: clamp(28px, 2.8vw, 44px);
+  width: clamp(25px, 2.8vw, 46px); height: clamp(28px, 5vh, 42px);
   background: transparent; border: 1px solid transparent; border-radius: 5px; color: #bad1d0;
   font-size: clamp(16px, 1.55vw, 26px); cursor: pointer;
 }
@@ -204,12 +204,14 @@ body.is-paused #heart, body.is-paused #book, body.is-paused #environment { anima
   77% { transform: scale(1); }
 }
 @media (max-width: 720px) {
-  :root { --footer-height: 61px; }
+  :root { --footer-height: 46px; }
   #footer { padding-inline: 10px; }
   #title { font-size: 14px; }
-  #detail { font-size: 10px; }
   .controls { gap: 0; }
-  .controls button { width: 23px; }
+  .controls button { width: 25px; height: 32px; }
+}
+@media (max-width: 460px) {
+  #detail { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
